@@ -1,0 +1,27 @@
+{
+  "name": "edk2-rk3588",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "workspaceFolder": "/work",
+  "workspaceMount": "source=edk2-rk3588-work,target=/work,type=volume",
+  "mounts": [
+    "source=${localWorkspaceFolder},target=/src,type=bind,readonly"
+  ],
+  "postStartCommand": "bash /src/.devcontainer/sync.sh",
+  "remoteUser": "root",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd"
+      ],
+      "settings": {
+        "clangd.path": "clangd",
+        "clangd.arguments": [
+          "--compile-commands-dir=/work",
+          "--query-driver=/usr/bin/aarch64-linux-gnu-*,/usr/bin/gcc"
+        ]
+      }
+    }
+  }
+}

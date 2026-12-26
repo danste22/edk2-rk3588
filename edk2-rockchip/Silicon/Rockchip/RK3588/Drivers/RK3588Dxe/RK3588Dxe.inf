@@ -143,6 +143,11 @@
   gRK3588TokenSpaceGuid.PcdHdmiSignalingModeDefault
   gRK3588TokenSpaceGuid.PcdHdmiSignalingMode
 
+  gRK3588TokenSpaceGuid.PcdApplyDebugSerialPortBaudRate
+
+[PatchPcd]
+  gEfiMdePkgTokenSpaceGuid.PcdUartDefaultBaudRate
+
 [Guids]
   gRK3588DxeFormSetGuid
 

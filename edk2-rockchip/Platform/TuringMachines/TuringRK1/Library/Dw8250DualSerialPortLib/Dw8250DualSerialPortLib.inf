@@ -1,0 +1,33 @@
+## @file
+#  UART9 + UART2 16550 SerialPortLib at PcdUartDefaultBaudRate (115200).
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001A
+  BASE_NAME                      = Dw8250DualSerialPortLib
+  FILE_GUID                      = 3c8f0e21-6b47-4d9a-9e5c-1a2b3c4d5e6f
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = SerialPortLib
+
+[Sources.common]
+  Dw8250DualSerialPortLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Silicon/Rockchip/RockchipPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  IoLib
+  PcdLib
+
+[Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSerialRegisterBase
+  gEfiMdePkgTokenSpaceGuid.PcdUartDefaultBaudRate
+  gRockchipTokenSpaceGuid.PcdSerialPortSendDelay
+  gRockchipTokenSpaceGuid.PcdUartClkInHz

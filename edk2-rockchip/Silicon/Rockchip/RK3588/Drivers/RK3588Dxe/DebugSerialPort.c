@@ -7,6 +7,7 @@
  **/
 
 #include <Library/DebugLib.h>
+#include <Library/PcdLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
 #include <VarStoreData.h>
 
@@ -41,6 +42,22 @@ SetupDebugSerialPortVariables (
                   &Size,
                   &Var64
                   );
+  if (!PcdGetBool (PcdApplyDebugSerialPortBaudRate)) {
+    if (EFI_ERROR (Status) || (Var64 != PcdGet64 (PcdUartDefaultBaudRate))) {
+      Var64  = PcdGet64 (PcdUartDefaultBaudRate);
+      Status = gRT->SetVariable (
+                      L"DebugSerialPortBaudRate",
+                      &gRK3588DxeFormSetGuid,
+                      EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS,
+                      Size,
+                      &Var64
+                      );
+      ASSERT_EFI_ERROR (Status);
+    }
+
+    return;
+  }
+
   if (EFI_ERROR (Status)) {
     Var64  = DEBUG_SERIAL_PORT_BAUD_RATE_DEFAULT;
     Status = gRT->SetVariable (

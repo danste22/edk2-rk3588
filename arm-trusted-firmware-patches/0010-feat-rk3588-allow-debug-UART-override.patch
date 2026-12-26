@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Steinhauf <daniel@steinhauf.eu>
+Date: Thu, 11 Dec 2025 00:00:00 +0000
+Subject: [PATCH] feat(rk3588): allow debug UART base and baudrate override
+
+Let platform builds select UART9 @ 115200 (Turing RK1 BMC console)
+via make RK_DBG_UART_BASE / RK_DBG_UART_BAUDRATE without changing
+the UART2 @ 1.5M default for other boards.
+
+Signed-off-by: Daniel Steinhauf <daniel@steinhauf.eu>
+---
+ plat/rockchip/rk3588/platform.mk  | 5 +++++
+ plat/rockchip/rk3588/rk3588_def.h | 8 ++++++--
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/plat/rockchip/rk3588/platform.mk b/plat/rockchip/rk3588/platform.mk
+--- a/plat/rockchip/rk3588/platform.mk
++++ b/plat/rockchip/rk3588/platform.mk
+@@ -98,5 +98,10 @@ USE_COHERENT_MEM	:=	0
+ ENABLE_SPE_FOR_LOWER_ELS	:= 0
+ 
+ PLAT_EXTRA_LD_SCRIPT	:=	1
+ TRNG_SUPPORT		:=	1
+ $(eval $(call add_define,PLAT_RK_CPU_RESET_EARLY))
++
++RK_DBG_UART_BASE	?=	UART2_BASE
++RK_DBG_UART_BAUDRATE	?=	1500000
++$(eval $(call add_define_val,RK_DBG_UART_BASE,$(RK_DBG_UART_BASE)))
++$(eval $(call add_define_val,RK_DBG_UART_BAUDRATE,$(RK_DBG_UART_BAUDRATE)))
+diff --git a/plat/rockchip/rk3588/rk3588_def.h b/plat/rockchip/rk3588/rk3588_def.h
+--- a/plat/rockchip/rk3588/rk3588_def.h
++++ b/plat/rockchip/rk3588/rk3588_def.h
+@@ -168,8 +168,12 @@
+ /**************************************************************************
+  * UART related constants
+  **************************************************************************/
+-#define RK_DBG_UART_BASE		UART2_BASE
+-#define RK_DBG_UART_BAUDRATE		1500000
++#ifndef RK_DBG_UART_BASE
++#define RK_DBG_UART_BASE		UART2_BASE
++#endif
++#ifndef RK_DBG_UART_BAUDRATE
++#define RK_DBG_UART_BAUDRATE		1500000
++#endif
+ #define RK_DBG_UART_CLOCK		24000000
+ 
+ /******************************************************************************
+-- 
+2.39.0

@@ -260,6 +260,12 @@
   gRK3588TokenSpaceGuid.PcdHasOnBoardFanOutput|FALSE
 
   #
+  # When FALSE, keep PcdUartDefaultBaudRate and do not let NVRAM
+  # DebugSerialPortBaudRate retune the UART (SoC menu default is 1500000).
+  #
+  gRK3588TokenSpaceGuid.PcdApplyDebugSerialPortBaudRate|TRUE
+
+  #
   # PCIe/SATA/USB Combo PIPE PHY support flags and default values
   #
   gRK3588TokenSpaceGuid.PcdComboPhy0Switchable|FALSE

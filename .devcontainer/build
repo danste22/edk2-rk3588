@@ -1,0 +1,6 @@
+#!/bin/bash
+# Run firmware builds inside the Dev Container so compile_commands.json
+# is produced for clangd. Do not run this on the Mac host clone.
+set -euo pipefail
+cd /work
+exec bear --append --output /work/compile_commands.json -- ./build.sh "$@"

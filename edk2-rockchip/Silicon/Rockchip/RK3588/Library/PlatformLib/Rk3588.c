@@ -12,6 +12,7 @@
 #include <Library/IoLib.h>
 #include <Library/ArmPlatformLib.h>
 #include <Library/DebugLib.h>
+#include <Library/PcdLib.h>
 #include <Library/BaseVariableLib.h>
 #include <Library/ResetUtilityLib.h>
 #include <Library/SaradcLib.h>
@@ -59,6 +60,10 @@ ArmPlatformInitialize (
       DEBUG ((DEBUG_INFO, "%a: Recovery key pressed - entering MASKROM.\n", __func__));
       ResetPlatformSpecificGuid (&gRockchipResetTypeMaskromGuid);
     }
+  }
+
+  if (!PcdGetBool (PcdApplyDebugSerialPortBaudRate)) {
+    return RETURN_SUCCESS;
   }
 
   Size   = sizeof (UINT64);

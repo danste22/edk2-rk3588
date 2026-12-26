@@ -88,6 +88,21 @@ function _build_idblock() {
 
     DDRBIN="${ROOTDIR}/misc/rkbin/${DDRBIN_RKBIN}"
 
+    if [ -n "${DDR_UART_ID:-}" ]; then
+        echo " => Patching DDR blob UART id=${DDR_UART_ID} iomux=${DDR_UART_IOMUX:-0} baud=${DDR_UART_BAUD:-115200}"
+        cp "${DDRBIN}" "${WORKSPACE}/ddr.bin"
+        cat > "${WORKSPACE}/ddrbin_param.txt" <<EOF
+start tag=0x12345678
+uart id=${DDR_UART_ID}
+uart iomux=${DDR_UART_IOMUX:-0}
+uart baudrate=${DDR_UART_BAUD:-115200}
+end
+EOF
+        python3 "${ROOTDIR}/misc/rkbin/tools/ddrbin_tool.py" rk3588 \
+            "${WORKSPACE}/ddrbin_param.txt" "${WORKSPACE}/ddr.bin"
+        DDRBIN="${WORKSPACE}/ddr.bin"
+    fi
+
     #
     # SPL v1.13 has broken SD card support!
     # Use v1.12 instead.
@@ -206,6 +221,10 @@ function _build(){
     #
     # Grab platform parameters
     #
+    # Device configs are sourced into this shell. _build is always run in a
+    # subshell (see below), so nothing a config sets can leak into the next
+    # device when building with '--device all'.
+    #
     if [ -f "configs/${DEVICE}.conf" ]
     then source "configs/${DEVICE}.conf"
     else _error "Device configuration not found"
@@ -215,6 +234,9 @@ function _build(){
     else _error "SoC configuration not found"
     fi
     typeset -l SOC_L="$SOC"
+
+    # Flags from --tfa-flags are appended after the device's own TFA_FLAGS.
+    TFA_FLAGS="${TFA_FLAGS} ${CLI_TFA_FLAGS}"
 
     rm -f "${OUTDIR}/RK35*_NOR_FLASH.img"
 
@@ -294,6 +316,7 @@ RELEASE_TYPE=DEBUG
 TOOLCHAIN=GCC
 OPEN_TFA=true
 TFA_FLAGS=""
+CLI_TFA_FLAGS=""
 EDK2_FLAGS=""
 SKIP_PATCHSETS=false
 CLEAN=false
@@ -311,7 +334,7 @@ while true; do
         -r|--release) RELEASE_TYPE="${2}"; shift 2 ;;
         -t|--toolchain) TOOLCHAIN="${2}"; shift 2 ;;
         --open-tfa) OPEN_TFA="${2}"; shift 2 ;;
-        --tfa-flags) TFA_FLAGS="${2}"; shift 2 ;;
+        --tfa-flags) CLI_TFA_FLAGS="${2}"; shift 2 ;;
         --edk2-flags) EDK2_FLAGS="${2}"; shift 2 ;;
         --skip-patchsets) SKIP_PATCHSETS=true; shift ;;
         -C|--clean) CLEAN=true; shift ;;
@@ -366,9 +389,9 @@ then
         if [ "${DEV}" != "RK3588" ]
         then
             echo "Building ${DEV}"
-            _build "${DEV}"
+            ( _build "${DEV}" )
         fi
     done
 else
-    _build "${DEVICE}"
+    ( _build "${DEVICE}" )
 fi

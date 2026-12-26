@@ -47,6 +47,7 @@ Note that this list is subject to change at any time as devices gain better supp
 - [Mixtile Blade 3](https://www.mixtile.com/blade-3)
 - [FriendlyELEC NanoPi M6](https://wiki.friendlyelec.com/wiki/index.php/NanoPi_M6)
 - [Hinlink H88K](http://www.hinlink.com)
+- [Turing RK1](https://turingpi.com/product/turing-rk1/)
 
 # Supported OSes
 ## In ACPI mode
@@ -93,11 +94,11 @@ Note that this list is subject to change at any time as devices gain better supp
 | DSI output                            | 🟢 Working     | Only enabled on Fydetab Duo. Requires manual configuration depending on the platform and panel. |
 | GMAC Ethernet                         | 🟢 Working     | |
 | Realtek PCIe Ethernet                 | 🟢 Working     | Some platforms don't have MAC addresses set, networking may not work in that case. |
-| Low-speed (GPIO/UART/I2C/SPI/PWM)     | 🟢 Working     | UART2 console available at 1500000 baud rate |
+| Low-speed (GPIO/UART/I2C/SPI/PWM)     | 🟢 Working     | UART2 console available at 1500000 baud rate. Turing RK1 uses UART9 at 115200 (BMC). |
 | SPI NOR Flash                         | 🟢 Working     | |
 | HYM8563 real-time clock               | 🟢 Working     | |
 | RNG                                   | 🟢 Working     | |
-| Cooling fan                           | 🟢 Working     | Supported on most platforms. Fan connector where present, otherwise available at the GPIO header for 3-pin PWM fans (do *not* connect 2-pin fans there!):<br>* Orange Pi 5: `GPIO4_B2`<br>* Indiedroid Nova: `GPIO4_B4` |
+| Cooling fan                           | 🟢 Working     | Supported on most platforms. Fan connector where present, otherwise available at the GPIO header for 3-pin PWM fans (do *not* connect 2-pin fans there!):<br>* Orange Pi 5: `GPIO4_B2`<br>* Indiedroid Nova: `GPIO4_B4`<br>* Turing RK1: PWM0 (`GPIO1_PA2`) |
 | Status LED                            | 🟢 Working     | |
 | Voltage regulators (RK806/RK860)      | 🟢 Working     | |
 | FUSB302 USB Type-C Controller         | 🔴 Not working | Required for PD negotiation and connector orientation switching |
@@ -110,7 +111,7 @@ Note that this list is subject to change at any time as devices gain better supp
 
   Note: on Mixtile Blade 3, a fixed voltage *higher than* 5V must be supplied. The board cannot power any external peripherals if the input voltage is just 5V. USB-PD negotiation is not supported by firmware.
 * HDMI (preferred) or DisplayPort (USB-C) screen.
-* Optionally, if display is not available or for debugging purposes, an UART adapter capable of 1500000 baud rate (e.g. USB CH340, CP2104).
+* Optionally, if display is not available or for debugging purposes, an UART adapter capable of 1500000 baud rate (e.g. USB CH340, CP2104). Turing RK1 console is UART9 at **115200** via the Turing Pi BMC (`tpi uart`).
 
 ## 2. Download the firmware image
 The latest version can be obtained from <https://github.com/edk2-porting/edk2-rk3588/releases>.
@@ -123,6 +124,8 @@ UEFI can be flashed to either an SPI NOR flash, SD card or eMMC module:
 * For SPI NOR or soldered eMMC, instructions can be found at: <https://docs.radxa.com/en/rock5/lowlevel-development/bootloader_spi_flash>.
 
   In short, you can flash the image from Linux booted on the device or by using RKDevTool on another computer. The latter requires entering Maskrom mode on the device. The way to do this slightly varies across platforms, refer to your vendor documentation.
+
+  Turing RK1 (Turing Pi): flash to eMMC with `tpi flash --node N --image-path …`. There is no SPI NOR or microSD. Console is UART9 at 115200 via `tpi uart`.
 
 **Warning:** these operations will erase data on the storage device. Make a backup first!
 
@@ -417,7 +420,20 @@ The firmware can only be built on Linux currently. For Windows use WSL.
    ./build.sh --device rock-5b --release Release # (or Debug)
    ```
 
+   Turing RK1: `./build.sh --device turing-rk1 --release Release`
+
 If you get build errors, it is very likely that you're still missing some dependencies. The list of packages above is not complete and depending on the distro you may need to install additional ones. In most cases, looking up the error messages on the internet will point you at the right packages.
+
+## Dev Container
+On macOS, reopen the repo in the Dev Container (`.devcontainer/`). Builds run on the named Docker volume `edk2-rk3588-work` mounted at `/work`; the host clone is bind-mounted read-only at `/src`. Do not run `./build.sh` on the Mac host.
+
+```bash
+./build.sh --device turing-rk1 --release Release
+```
+
+On every container start `.devcontainer/sync.sh` mirrors the host clone into the volume. Submodules are only re-copied when their pinned commit changes (`--force` to re-copy all), so TF-A/BaseTools build output survives restarts.
+
+clangd runs inside the same container. `.devcontainer/build` wraps `build.sh` with `bear` to produce `compile_commands.json`. Copy the image out with `docker cp` when needed.
 
 # Notes
 
