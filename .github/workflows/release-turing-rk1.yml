@@ -1,0 +1,95 @@
+name: Release Turing RK1
+
+on:
+  push:
+    tags:
+      - 'turing-rk1-*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          sudo apt-get update && \
+          sudo apt-get install -y \
+          acpica-tools \
+          binutils-aarch64-linux-gnu \
+          build-essential \
+          device-tree-compiler \
+          gettext \
+          git \
+          gcc-aarch64-linux-gnu \
+          libc6-dev-arm64-cross \
+          python3 \
+          python3-pyelftools \
+          uuid-dev
+
+      - name: Get version tag
+        id: get_version_tag
+        shell: bash
+        run: echo "version=$(git describe --tags --always)" >> $GITHUB_OUTPUT
+
+      - name: Set up Secure Boot default keys
+        run: |
+          mkdir keys
+          openssl req -new -x509 -newkey rsa:2048 -subj "/CN=Rockchip Platform Key/" -keyout /dev/null -outform DER -out keys/pk.cer -days 7300 -nodes -sha256
+          curl -L https://go.microsoft.com/fwlink/?LinkId=321185 -o keys/ms_kek.cer
+          curl -L https://go.microsoft.com/fwlink/?linkid=321192 -o keys/ms_db1.cer
+          curl -L https://go.microsoft.com/fwlink/?linkid=321194 -o keys/ms_db2.cer
+          curl -L https://uefi.org/sites/default/files/resources/dbxupdate_arm64.bin -o keys/arm64_dbx.bin
+
+      - name: Build Turing RK1
+        shell: bash
+        run: |
+          export EDK2_SECUREBOOT_FLAGS=" \
+              -D DEFAULT_KEYS=TRUE \
+              -D PK_DEFAULT_FILE=keys/pk.cer \
+              -D KEK_DEFAULT_FILE1=keys/ms_kek.cer \
+              -D DB_DEFAULT_FILE1=keys/ms_db1.cer \
+              -D DB_DEFAULT_FILE2=keys/ms_db2.cer \
+              -D DBX_DEFAULT_FILE1=keys/arm64_dbx.bin \
+              -D SECURE_BOOT_ENABLE=TRUE"
+
+          export EDK2_BUILD_FLAGS=" \
+              ${EDK2_SECUREBOOT_FLAGS}"
+
+          ./build.sh --device turing-rk1 --release Release --edk2-flags "${EDK2_BUILD_FLAGS}"
+          mv RK3588_NOR_FLASH.img turing-rk1_UEFI_Release_${{ steps.get_version_tag.outputs.version }}.img
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: turing-rk1 UEFI Release image
+          path: ./turing-rk1_UEFI_Release_*.img
+          if-no-files-found: error
+
+      - name: Create GitHub pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          generate_release_notes: true
+          files: turing-rk1_UEFI_Release_*.img
+          body: |
+            Test image for the Turing RK1 (Turing Pi 2) EDK2 port. Not an upstream edk2-rk3588 release.
+
+            **Flash (eMMC only):**
+            ```
+            tpi flash --node N --image-path turing-rk1_UEFI_Release_${{ steps.get_version_tag.outputs.version }}.img
+            ```
+
+            **Console:** UART9 at **115200** via `tpi uart -n N` (not 1500000).
+
+            **What works in this drop:** UEFI setup, NVMe on PCIe 3.0 x4, Mini-PCIe (PCIe 2.0 x1), GMAC1, PWM fan, eMMC, HYM8563 RTC. Linux uses mainline device tree.
+
+            **Known limits:** Bronze; no HDMI in this DTS; Turing Pi USB-A host mux is a board limit (use Mini-PCIe USB); this CI image includes Secure Boot with default test keys.
