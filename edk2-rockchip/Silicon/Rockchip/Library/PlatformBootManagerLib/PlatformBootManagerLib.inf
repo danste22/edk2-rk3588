@@ -48,6 +48,7 @@
   MemoryAllocationLib
   PcdLib
   PrintLib
+  SerialPortLib
   UefiBootManagerLib
   UefiBootServicesTableLib
   UefiLib

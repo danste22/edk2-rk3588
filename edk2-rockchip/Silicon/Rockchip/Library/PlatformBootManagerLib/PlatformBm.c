@@ -18,6 +18,7 @@
 #include <Library/DevicePathLib.h>
 #include <Library/HobLib.h>
 #include <Library/PcdLib.h>
+#include <Library/SerialPortLib.h>
 #include <Library/UefiBootManagerLib.h>
 #include <Library/UefiLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
@@ -39,7 +40,8 @@
 
 #include "PlatformBm.h"
 
-#define BOOT_PROMPT  L"Setup (ESC/F2)   Shell (F1)   Reset to MaskROM (F4)   Continue (Enter)"
+#define BOOT_PROMPT        L"Setup (ESC/F2)   Shell (F1)   Reset to MaskROM (F4)   Continue (Enter)"
+#define BOOT_PROMPT_ASCII  "Setup (ESC/F2)   Shell (F1)   Reset to MaskROM (F4)   Continue (Enter)"
 
 #define DP_NODE_LEN(Type)  { (UINT8)sizeof (Type), (UINT8)(sizeof (Type) >> 8) }
 
@@ -1102,6 +1104,22 @@ BootDiscoveryPolicyHandler (
   return EFI_SUCCESS;
 }
 
+STATIC
+VOID
+DrainConsoleInput (
+  VOID
+  )
+{
+  EFI_INPUT_KEY  Key;
+
+  if (gST->ConIn == NULL) {
+    return;
+  }
+
+  while (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key) != EFI_NOT_READY) {
+  }
+}
+
 /**
   Do the platform specific action after the console is ready
   Possible things that can be done in PlatformBootManagerAfterConsole:
@@ -1130,7 +1148,8 @@ PlatformBootManagerAfterConsole (
   FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
 
   //
-  // Show the splash screen.
+  // Show the splash screen. Headless: Print() through SerialDxe (do not
+  // SerialPortWrite — it races ConIn and injects Esc/Enter).
   //
   Status = BootLogoEnableLogo ();
   if (EFI_ERROR (Status)) {
@@ -1141,7 +1160,7 @@ PlatformBootManagerAfterConsole (
         );
     }
 
-    Print (BOOT_PROMPT);
+    Print (BOOT_PROMPT L"\n");
   } else if (FirmwareVerLength > 0) {
     Status = gBS->HandleProtocol (
                     gST->ConsoleOutHandle,
@@ -1163,7 +1182,14 @@ PlatformBootManagerAfterConsole (
         PcdGetPtr (PcdFirmwareVersionString)
         );
     }
+
+    SerialPortWrite (
+      (UINT8 *)"\r\n" BOOT_PROMPT_ASCII "\r\n",
+      sizeof ("\r\n" BOOT_PROMPT_ASCII "\r\n") - 1
+      );
   }
+
+  DrainConsoleInput ();
 
   //
   // Connect device specified by BootDiscoverPolicy variable and
